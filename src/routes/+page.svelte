@@ -2,11 +2,30 @@
 	import '../app.scss'
 
 	import CopyButtonInput from '$lib/CopyButtonInput.svelte'
-	import { tick } from 'svelte'
+	import { onMount, tick } from 'svelte'
 	import { relayHtmlToTsv } from '$lib/relayHtmlToTsv'
+	import { fetchLiveRates, loadCachedRates, type Rates } from '$lib/rates'
 
-	// From load():
-	export let data
+	let rates: Rates | null = null
+	let loadingRates = true
+	let rateError: string | null = null
+
+	async function refreshRates() {
+		loadingRates = true
+		rateError = null
+		try {
+			rates = await fetchLiveRates()
+		} catch (err) {
+			rateError = err instanceof Error ? err.message : 'Failed to fetch rates'
+		} finally {
+			loadingRates = false
+		}
+	}
+
+	onMount(() => {
+		rates = loadCachedRates()
+		refreshRates()
+	})
 
 	// Bindings:
 	let inputQuery: HTMLInputElement
@@ -111,7 +130,7 @@
 		<CopyButtonInput
 			bind:this={usdToKrwInput}
 			label="USD&#8680;KRW"
-			value={Math.round(parsedQuery.value * data.krwPerUsd).toLocaleString()}
+			value={rates ? Math.round(parsedQuery.value * rates.krwPerUsd).toLocaleString() : '…'}
 			copied={copiedInput === usdToKrwInput}
 		/>
 	</div>
@@ -120,7 +139,7 @@
 		<CopyButtonInput
 			bind:this={krwToUsdInput}
 			label="KRW&#8680;USD"
-			value={(parsedQuery.value * data.usdPerKrw).toLocaleString()}
+			value={rates ? (parsedQuery.value * rates.usdPerKrw).toLocaleString() : '…'}
 			copied={copiedInput === krwToUsdInput}
 		/>
 	</div>
@@ -139,7 +158,7 @@
 		<CopyButtonInput
 			bind:this={usdToSatInput}
 			label="USD&#8680;SAT"
-			value={Math.round(parsedQuery.value * data.satsPerUsd).toLocaleString()}
+			value={rates ? Math.round(parsedQuery.value * rates.satsPerUsd).toLocaleString() : '…'}
 			copied={copiedInput === usdToSatInput}
 		/>
 	</div>
@@ -147,14 +166,42 @@
 		<CopyButtonInput
 			bind:this={krwToSatInput}
 			label="KRW&#8680;SAT"
-			value={(parsedQuery.value * data.satsPerKrw).toLocaleString()}
+			value={rates ? (parsedQuery.value * rates.satsPerKrw).toLocaleString() : '…'}
 			copied={copiedInput === krwToSatInput}
 		/>
 	</div>
+
+	<footer class="rates-status">
+		<small>
+			{#if loadingRates && !rates}
+				Loading exchange rates…
+			{:else if rateError && rates}
+				Using cached rates ({new Date(rates.updatedAt).toLocaleString()}) — {rateError}.
+			{:else if rateError}
+				Could not load exchange rates: {rateError}.
+			{:else if rates}
+				Rates updated {new Date(rates.updatedAt).toLocaleString()}{loadingRates
+					? ' (refreshing…)'
+					: ''}
+			{/if}
+			{#if !loadingRates}
+				<a href="#refresh" on:click|preventDefault={refreshRates}>Refresh</a>
+			{/if}
+		</small>
+	</footer>
 </main>
 
 <style>
 	main {
 		margin: 1em auto;
+	}
+
+	.rates-status {
+		margin-top: 1em;
+		opacity: 0.75;
+	}
+
+	.rates-status a {
+		margin-left: 0.5em;
 	}
 </style>
