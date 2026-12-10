@@ -67,7 +67,7 @@
 		this.select()
 	}
 
-	function handleInput() {
+	function clearCopied() {
 		copiedInput = null
 	}
 
@@ -107,7 +107,7 @@
 	$: parsedQuery = parseQuery(query)
 </script>
 
-<svelte:body on:paste={handlePaste} />
+<svelte:body on:paste={handlePaste} on:copy={clearCopied} on:cut={clearCopied} />
 
 <main class="container">
 	<div>
@@ -117,7 +117,7 @@
 			bind:value={query}
 			on:paste|preventDefault={nullHandler}
 			on:focus={handleFocus}
-			on:input={handleInput}
+			on:input={clearCopied}
 		/>
 	</div>
 
@@ -132,6 +132,7 @@
 			label="USD&#8680;KRW"
 			value={rates ? Math.round(parsedQuery.value * rates.krwPerUsd).toLocaleString() : '…'}
 			copied={copiedInput === usdToKrwInput}
+			onCopy={() => (copiedInput = usdToKrwInput)}
 		/>
 	</div>
 
@@ -141,6 +142,7 @@
 			label="KRW&#8680;USD"
 			value={rates ? (parsedQuery.value * rates.usdPerKrw).toLocaleString() : '…'}
 			copied={copiedInput === krwToUsdInput}
+			onCopy={() => (copiedInput = krwToUsdInput)}
 		/>
 	</div>
 
@@ -152,6 +154,7 @@
 			label="BTC&#8680;SAT"
 			value={(parsedQuery.value * 100_000_000).toLocaleString()}
 			copied={copiedInput === btcToSatInput}
+			onCopy={() => (copiedInput = btcToSatInput)}
 		/>
 	</div>
 	<div>
@@ -160,6 +163,7 @@
 			label="USD&#8680;SAT"
 			value={rates ? Math.round(parsedQuery.value * rates.satsPerUsd).toLocaleString() : '…'}
 			copied={copiedInput === usdToSatInput}
+			onCopy={() => (copiedInput = usdToSatInput)}
 		/>
 	</div>
 	<div>
@@ -168,6 +172,7 @@
 			label="KRW&#8680;SAT"
 			value={rates ? (parsedQuery.value * rates.satsPerKrw).toLocaleString() : '…'}
 			copied={copiedInput === krwToSatInput}
+			onCopy={() => (copiedInput = krwToSatInput)}
 		/>
 	</div>
 

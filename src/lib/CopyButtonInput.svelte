@@ -7,14 +7,26 @@
 	export let label: string = ''
 	export let value: string = ''
 	export let copied: boolean = false
+	export let onCopy: (() => void) | undefined = undefined
 
 	function handleClickButton() {
 		navigator.clipboard.writeText(value)
-		copied = true
+		onCopy?.()
 	}
 
 	function handleFocusInput(this: HTMLInputElement) {
 		this.select()
+	}
+
+	function handleCopyInput(this: HTMLInputElement, event: ClipboardEvent) {
+		if (
+			this.value.length > 0 &&
+			this.selectionStart === 0 &&
+			this.selectionEnd === this.value.length
+		) {
+			event.stopPropagation()
+			onCopy?.()
+		}
 	}
 </script>
 
@@ -24,7 +36,7 @@
 		{label}
 	</button>
 	<div class="copied" hidden={!copied}>Copied!</div>
-	<input type="text" {value} on:focus={handleFocusInput} />
+	<input type="text" {value} on:focus={handleFocusInput} on:copy={handleCopyInput} />
 </div>
 
 <style>
